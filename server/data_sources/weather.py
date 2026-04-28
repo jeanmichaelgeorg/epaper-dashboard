@@ -89,59 +89,10 @@ def fetch():
     return result
 
 
-# Chart changes slowly (14-day trend). Cache for 30 min so a single
-# slow wetteronline fetch doesn't stall every refresh.
-_chart_cache = {"img": None, "fetched_at": 0.0}
-CHART_CACHE_TTL = 30 * 60
-CHART_WAIT = 8.0  # max seconds the render path is willing to wait
-
-# Single shared executor so an in-flight slow fetch keeps running in the
-# background and populates the cache, while later refresh calls don't
-# stack new requests on top of it.
-import threading
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
-_chart_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="chart")
-_chart_future = None
-_chart_lock = threading.Lock()
-
-
-def _do_fetch_chart():
+def fetch_chart_image():
+    """Fetch the wetteronline 14-day trend chart as a PIL Image."""
     r = requests.get(CHART_URL, timeout=(5, 10), headers={
         "User-Agent": "Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36",
     })
     r.raise_for_status()
-    img = Image.open(io.BytesIO(r.content)).convert("RGB")
-    _chart_cache["img"] = img
-    _chart_cache["fetched_at"] = time.monotonic()
-    return img
-
-
-def fetch_chart_image():
-    """Return the wetteronline 14-day trend chart as a PIL Image.
-
-    - Serves a cached image if fresh (<30 min).
-    - Otherwise kicks off a background fetch and waits at most CHART_WAIT
-      seconds. If the fetch exceeds that budget, returns the last cached
-      image (even if stale) — the in-flight fetch keeps running and will
-      populate the cache for the next refresh.
-    - Returns None only if no chart has ever been cached and the first
-      fetch couldn't complete in time.
-    """
-    global _chart_future
-    now = time.monotonic()
-    if _chart_cache["img"] is not None and (now - _chart_cache["fetched_at"]) < CHART_CACHE_TTL:
-        return _chart_cache["img"]
-
-    with _chart_lock:
-        if _chart_future is None or _chart_future.done():
-            _chart_future = _chart_executor.submit(_do_fetch_chart)
-        fut = _chart_future
-
-    try:
-        return fut.result(timeout=CHART_WAIT)
-    except FuturesTimeout:
-        log.warning("wetteronline chart fetch exceeded %.0fs; using cached/none", CHART_WAIT)
-        return _chart_cache["img"]
-    except Exception as e:
-        log.warning("Failed to fetch wetteronline chart: %s", e)
-        return _chart_cache["img"]
+    return Image.open(io.BytesIO(r.content)).convert("RGB")

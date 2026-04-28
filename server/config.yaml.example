@@ -1,9 +1,6 @@
 # Roborock API auth token
 roborock_token: "your-roborock-token"
 
-# Cache max age in seconds (default 10 min)
-cache_max_age_seconds: 600
-
 # Home Assistant — used to skip refreshes when nobody is home
 ha_url: "http://your-ha-host:8123"
 ha_token: "your-long-lived-access-token"
