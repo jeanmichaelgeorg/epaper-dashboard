@@ -1,0 +1,15 @@
+[Unit]
+Description=E-Paper Dashboard Server
+After=network.target
+
+[Service]
+Type=simple
+User=jmg
+WorkingDirectory=/home/jmg/epaper-dashboard
+ExecStart=/home/jmg/epaper-dashboard/venv/bin/python server.py
+Restart=always
+RestartSec=10
+Environment=FLASK_ENV=production
+
+[Install]
+WantedBy=multi-user.target

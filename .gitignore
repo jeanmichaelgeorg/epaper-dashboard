@@ -1,0 +1,27 @@
+# Build artifacts
+.pio/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Secrets
+server/config.yaml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*.swo
+*~
+
+# Cache files
+*.json.cache

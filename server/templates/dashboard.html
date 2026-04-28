@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <meta http-equiv="refresh" content="900">
+</head>
+<body>
+<div class="dashboard">
+    <!-- Header -->
+    <div class="header">
+        <span class="sun">&#x2191;{{ sun.sunrise | default('??:??') }} &#x2193;{{ sun.sunset | default('??:??') }}</span>
+        <span class="date">Updated: {{ rendered_at }}</span>
+    </div>
+
+    <div class="grid">
+        <!-- Weather -->
+        <div class="panel weather">
+            <h2>&#9729; Weather</h2>
+            <img src="/dashboard.png" alt="Dashboard preview" class="preview-img">
+            <p class="note">See e-paper preview above for weather chart</p>
+        </div>
+
+        <!-- Heating -->
+        <div class="panel heating">
+            <h2>&#128293; Heating</h2>
+            {% if heating %}
+            <ul>
+                {% if heating.cost_total is not none %}
+                <li>24h: &euro;{{ "%.2f" | format(heating.cost_total) }} / {{ heating.heating_hours }}h</li>
+                {% endif %}
+                {% if heating.heating_pct is not none and heating.heating_pct > 0 %}
+                <li>Burner: {{ "%.0f" | format(heating.heating_pct) }}%</li>
+                {% endif %}
+            </ul>
+            {% if heating.rooms %}
+            <h3>Room Temps</h3>
+            <div class="rooms">
+                {% for name, temps in heating.rooms.items() %}
+                <span class="room">{{ name }}: {{ "%.1f" | format(temps.current) }}&deg;C
+                    {% if temps.target %}&rarr; {{ "%.0f" | format(temps.target) }}&deg;{% endif %}
+                </span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% else %}
+            <p class="error">No data</p>
+            {% endif %}
+        </div>
+
+        <!-- Roborock -->
+        <div class="panel roborock">
+            <h2>&#129302; Saugi</h2>
+            {% if roborock %}
+            {% if roborock.overdue %}
+            <ul class="overdue">
+                {% for zone in roborock.overdue %}
+                <li class="warn">{{ zone }}: OVERDUE!</li>
+                {% endfor %}
+            </ul>
+            {% elif roborock.zones %}
+            <ul>
+                {% for zone, info in roborock.zones.items() %}
+                <li class="{{ 'warn' if info.next_due == 'today' else '' }}">{{ zone }}: {{ info.next_due }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="ok">All clean</p>
+            {% endif %}
+            {% else %}
+            <p class="error">No data</p>
+            {% endif %}
+        </div>
+
+        <!-- Trains -->
+        <div class="panel trains">
+            <h2>&#128646; Trains</h2>
+            <div class="train-cols">
+                <div class="train-col">
+                    <h3>Schondorf &rarr; Geltendorf</h3>
+                    <ul>
+                    {% for dep in transit.schondorf_geltendorf[:3] %}
+                        <li class="{{ 'delayed' if dep.delay > 0 else '' }}">
+                            {{ dep.line }} {{ dep.time }}{% if dep.delay > 0 %} <span class="delay">+{{ dep.delay }}</span>{% endif %}
+                        </li>
+                    {% else %}
+                        <li>No departures</li>
+                    {% endfor %}
+                    </ul>
+                </div>
+                <div class="train-col">
+                    <h3>T&uuml;rkenfeld &rarr; M&uuml;nchen</h3>
+                    <ul>
+                    {% for dep in transit.turkenfeld_muenchen[:3] %}
+                        <li class="{{ 'delayed' if dep.delay > 0 else '' }}">
+                            {{ dep.line }} {{ dep.time }}{% if dep.delay > 0 %} <span class="delay">+{{ dep.delay }}</span>{% endif %}
+                        </li>
+                    {% else %}
+                        <li>No departures</li>
+                    {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Watering -->
+        <div class="panel watering">
+            <h2>&#127793; Watering</h2>
+            <p>{{ watering.status | default('Coming soon...') }}</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>
